@@ -1,0 +1,1806 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Norte Prêmio — Gestão & Simulador Financeiro</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+          },
+          colors: {
+            graphite: {
+              950: '#0b0c0f',
+              900: '#12141a',
+              850: '#171a22',
+              800: '#1e222d',
+              700: '#2a303f',
+            },
+            bordeaux: {
+              950: '#2b0912',
+              900: '#4a0e1e',
+              800: '#6b142b',
+              700: '#8f1b3a',
+              600: '#b3244a',
+              500: '#d4365f',
+            },
+            gold: {
+              400: '#f5c84c',
+              500: '#eab308',
+              600: '#ca8a04',
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #0b0c0f;
+      color: #f3f4f6;
+      overflow-x: hidden;
+    }
+
+    /* Estilização customizada dos sliders */
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 6px;
+      background: #2a303f;
+      border-radius: 999px;
+      outline: none;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #f5c84c;
+      border: 2px solid #12141a;
+      cursor: pointer;
+      box-shadow: 0 0 10px rgba(245, 200, 76, 0.45);
+      transition: transform 0.15s ease;
+    }
+    input[type="range"]::-webkit-slider-thumb:hover {
+      transform: scale(1.15);
+    }
+    input[type="range"]::-moz-range-thumb {
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #f5c84c;
+      border: 2px solid #12141a;
+      cursor: pointer;
+    }
+
+    /* Remove setas padrão dos inputs numéricos para visual mais limpo */
+    input[type="number"]::-webkit-inner-spin-button,
+    input[type="number"]::-webkit-outer-spin-button {
+      opacity: 0.6;
+    }
+
+    /* Scrollbar discreta */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #12141a;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #2a303f;
+      border-radius: 999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #6b142b;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col bg-graphite-950 text-gray-100 antialiased">
+
+  <!-- Toast de Notificação (substitui alert()) -->
+  <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- Modal de Confirmação Customizado (substitui confirm()) -->
+  <div id="confirm-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 backdrop-blur-sm p-4">
+    <div class="bg-graphite-850 border border-graphite-700 rounded-2xl max-w-md w-full p-6 shadow-2xl">
+      <div class="flex items-center gap-3 mb-3">
+        <div class="w-10 h-10 rounded-xl bg-bordeaux-900/70 border border-bordeaux-700 flex items-center justify-center text-bordeaux-500">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+          </svg>
+        </div>
+        <h3 id="confirm-title" class="text-lg font-bold text-white">Confirmar Ação</h3>
+      </div>
+      <p id="confirm-message" class="text-sm text-gray-300 mb-6 leading-relaxed">Tem certeza que deseja continuar?</p>
+      <div class="flex justify-end gap-3">
+        <button id="confirm-cancel-btn" type="button" class="px-4 py-2.5 rounded-xl bg-graphite-800 hover:bg-graphite-700 text-gray-300 text-sm font-medium transition">
+          Cancelar
+        </button>
+        <button id="confirm-ok-btn" type="button" class="px-4 py-2.5 rounded-xl bg-bordeaux-700 hover:bg-bordeaux-600 text-white text-sm font-semibold transition">
+          Confirmar
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Cabeçalho Superior -->
+  <header class="sticky top-0 z-30 bg-graphite-900/95 backdrop-blur-md border-b border-graphite-800">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
+      <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+        <!-- Marca e Subtítulo -->
+        <div class="flex items-center justify-between">
+          <div class="flex items-center gap-3.5">
+            <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-bordeaux-700 via-bordeaux-800 to-graphite-900 border border-bordeaux-600/50 flex items-center justify-center shadow-lg shadow-bordeaux-950/60">
+              <svg class="w-6 h-6 text-gold-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+              </svg>
+            </div>
+            <div>
+              <div class="flex items-center gap-2">
+                <h1 class="text-lg sm:text-xl font-extrabold tracking-tight text-white">NORTE PRÊMIO</h1>
+                <span class="px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wider rounded-full bg-bordeaux-900/80 text-gold-400 border border-bordeaux-700/60">
+                  Financeiro
+                </span>
+              </div>
+              <p class="text-xs text-gray-400">Estética Automotiva & Higienização Móvel • Controle Semanal e Mensal</p>
+            </div>
+          </div>
+
+          <!-- Status Salvamento Mobile -->
+          <span class="md:hidden inline-flex items-center gap-1.5 text-[11px] text-emerald-400 bg-emerald-950/50 border border-emerald-800/50 px-2.5 py-1 rounded-full">
+            <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+            Salvo
+          </span>
+        </div>
+
+        <!-- Status Salvamento Desktop & Botão Reset -->
+        <div class="flex items-center justify-between md:justify-end gap-3">
+          <div class="hidden md:flex items-center gap-2 text-xs text-gray-400 bg-graphite-850 border border-graphite-700/80 px-3 py-1.5 rounded-xl">
+            <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+            <span>Salvamento automático ativo neste navegador</span>
+          </div>
+          <button id="btn-reset-all" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-graphite-800 hover:bg-bordeaux-900/60 text-gray-300 hover:text-white border border-graphite-700 hover:border-bordeaux-700 text-xs font-medium transition">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+            </svg>
+            Resetar para Padrão
+          </button>
+        </div>
+      </div>
+
+      <!-- Navegação de Abas -->
+      <nav class="mt-4 flex gap-2 overflow-x-auto pb-1" aria-label="Abas do Sistema">
+        <button type="button" data-tab="simulador" class="tab-btn active flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold whitespace-nowrap transition bg-bordeaux-700 text-white shadow-md shadow-bordeaux-950/50 border border-bordeaux-500/40">
+          <svg class="w-4 h-4 text-gold-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z" />
+          </svg>
+          1. Simulador & Ajuste de Custos
+        </button>
+
+        <button type="button" data-tab="lancamentos" class="tab-btn flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold whitespace-nowrap transition bg-graphite-850 text-gray-300 hover:bg-graphite-800 hover:text-white border border-graphite-700/80">
+          <svg class="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01" />
+          </svg>
+          2. Controle Diário & Semanal
+        </button>
+
+        <button type="button" data-tab="fechamento" class="tab-btn flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold whitespace-nowrap transition bg-graphite-850 text-gray-300 hover:bg-graphite-800 hover:text-white border border-graphite-700/80">
+          <svg class="w-4 h-4 text-gold-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z" />
+          </svg>
+          3. Divisão de Caixa & Fechamento de Domingo
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Conteúdo Principal -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+
+    <!-- =================================================================== -->
+    <!-- ABA 1: SIMULADOR & AJUSTE DE CUSTOS                                 -->
+    <!-- =================================================================== -->
+    <section id="tab-simulador" class="tab-panel space-y-6">
+
+      <!-- KPIs Principais em Tempo Real -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <!-- KPI 1: Faturamento -->
+        <div class="bg-graphite-900 border border-graphite-800 rounded-2xl p-5 shadow-lg relative overflow-hidden">
+          <div class="absolute top-0 right-0 w-24 h-24 bg-gold-500/5 rounded-bl-full pointer-events-none"></div>
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-xs font-semibold uppercase tracking-wider text-gray-400">Faturamento Previsto</span>
+            <span id="kpi-semanas-badge" class="text-[11px] font-medium px-2 py-0.5 rounded-full bg-graphite-800 text-gold-400 border border-graphite-700">4 semanas</span>
+          </div>
+          <div id="kpi-fat-mensal" class="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">R$ 18.000,00</div>
+          <div class="mt-2 flex items-center justify-between text-xs">
+            <span class="text-gray-400">Meta semanal:</span>
+            <span id="kpi-fat-semanal" class="font-semibold text-gold-400">R$ 4.500,00 / sem</span>
+          </div>
+        </div>
+
+        <!-- KPI 2: Custos Operacionais + Equipe -->
+        <div class="bg-graphite-900 border border-graphite-800 rounded-2xl p-5 shadow-lg relative overflow-hidden">
+          <div class="absolute top-0 right-0 w-24 h-24 bg-bordeaux-600/10 rounded-bl-full pointer-events-none"></div>
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-xs font-semibold uppercase tracking-wider text-gray-400">Custos + Equipe</span>
+            <span id="kpi-custos-pct" class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-bordeaux-900/70 text-bordeaux-400 border border-bordeaux-700/60">50,0%</span>
+          </div>
+          <div id="kpi-custos-mensal" class="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">R$ 9.000,00</div>
+          <div class="mt-2 flex items-center justify-between text-xs">
+            <span class="text-gray-400">Custo semanal:</span>
+            <span id="kpi-custos-semanal" class="font-semibold text-gray-300">R$ 2.250,00 / sem</span>
+          </div>
+        </div>
+
+        <!-- KPI 3: Fundo de Reserva -->
+        <div class="bg-graphite-900 border border-graphite-800 rounded-2xl p-5 shadow-lg relative overflow-hidden">
+          <div class="absolute top-0 right-0 w-24 h-24 bg-sky-500/5 rounded-bl-full pointer-events-none"></div>
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-xs font-semibold uppercase tracking-wider text-gray-400">Fundo de Reserva</span>
+            <span id="kpi-reserva-pct" class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-sky-950/80 text-sky-400 border border-sky-800/60">10,0%</span>
+          </div>
+          <div id="kpi-reserva-mensal" class="text-2xl sm:text-3xl font-extrabold text-sky-400 tracking-tight">R$ 1.800,00</div>
+          <div class="mt-2 flex items-center justify-between text-xs">
+            <span class="text-gray-400">Guardar por semana:</span>
+            <span id="kpi-reserva-semanal" class="font-semibold text-sky-300">R$ 450,00 / sem</span>
+          </div>
+        </div>
+
+        <!-- KPI 4: Lucro Líquido / Sobra Real -->
+        <div id="kpi-lucro-card" class="bg-gradient-to-br from-graphite-900 to-emerald-950/30 border border-emerald-800/60 rounded-2xl p-5 shadow-lg relative overflow-hidden transition-colors">
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-xs font-semibold uppercase tracking-wider text-gray-300">Lucro Líquido (Sobra)</span>
+            <span id="kpi-lucro-pct" class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-950 text-emerald-400 border border-emerald-700/60">40,0%</span>
+          </div>
+          <div id="kpi-lucro-mensal" class="text-2xl sm:text-3xl font-extrabold text-emerald-400 tracking-tight">R$ 7.200,00</div>
+          <div class="mt-2 flex items-center justify-between text-xs">
+            <span class="text-gray-400">Sobra semanal:</span>
+            <span id="kpi-lucro-semanal" class="font-semibold text-emerald-300">R$ 1.800,00 / sem</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Alerta Dinâmico de Margem -->
+      <div id="margin-alert" class="hidden rounded-2xl p-4 border flex items-start gap-3">
+        <svg class="w-5 h-5 shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+        </svg>
+        <div class="text-sm">
+          <p id="margin-alert-title" class="font-bold">Atenção à Margem Líquida</p>
+          <p id="margin-alert-text" class="text-xs mt-0.5 opacity-90"></p>
+        </div>
+      </div>
+
+      <!-- Bloco de Metas por Dia da Semana -->
+      <div class="bg-graphite-900 border border-graphite-800 rounded-2xl p-5 sm:p-6 shadow-lg">
+        <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 pb-5 border-b border-graphite-800">
+          <div>
+            <h2 class="text-base sm:text-lg font-bold text-white flex items-center gap-2">
+              <span class="w-2.5 h-2.5 rounded-full bg-gold-400"></span>
+              Metas de Faturamento por Dia da Semana
+            </h2>
+            <p class="text-xs text-gray-400 mt-0.5">Configure quanto pretende faturar em cada dia trabalhado (Segunda livre para descanso e manutenção)</p>
+          </div>
+
+          <!-- Botões Rápidos de Cenário -->
+          <div class="flex flex-wrap gap-2">
+            <button type="button" id="preset-18k" class="px-3.5 py-2 rounded-xl bg-bordeaux-800/80 hover:bg-bordeaux-700 text-white border border-bordeaux-600/50 text-xs font-semibold transition">
+              Cenário R$ 18.000 (Ter-Qui R$500 / Sex-Dom R$1.000)
+            </button>
+            <button type="button" id="preset-15k" class="px-3.5 py-2 rounded-xl bg-graphite-800 hover:bg-graphite-700 text-gray-200 border border-graphite-700 text-xs font-semibold transition">
+              Cenário R$ 15.000 (Base R$625/dia)
+            </button>
+          </div>
+        </div>
+
+        <!-- Inputs dos Dias da Semana + Semanas no Mês -->
+        <div class="mt-5 grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-3">
+          <div class="bg-graphite-850 border border-graphite-700/80 rounded-xl p-3">
+            <label for="meta-ter" class="block text-xs font-semibold text-gray-400 mb-1">Terça-feira</label>
+            <div class="relative">
+              <span class="absolute left-3 top-1/2 -translate-y-1/2 text-xs text-gray-500">R$</span>
+              <input type="number" id="meta-ter" min="0" step="50" value="500" class="meta-dia-input w-full pl-8 pr-2 py-2 bg-graphite-900 border border-graphite-700 rounded-lg text-sm font-bold text-white focus:border-gold-400 focus:outline-none" />
+            </div>
+          </div>
+
+          <div class="bg-graphite-850 border border-graphite-700/80 rounded-xl p-3">
+            <label for="meta-qua" class="block text-xs font-semibold text-gray-400 mb-1">Quarta-feira</label>
+            <div class="relative">
+              <span class="absolute left-3 top-1/2 -translate-y-1/2 text-xs text-gray-500">R$</span>
+              <input type="number" id="meta-qua" min="0" step="50" value="500" class="meta-dia-input w-full pl-8 pr-2 py-2 bg-graphite-900 border border-graphite-700 rounded-lg text-sm font-bold text-white focus:border-gold-400 focus:outline-none" />
+            </div>
+          </div>
+
+          <div class="bg-graphite-850 border border-graphite-700/80 rounded-xl p-3">
+            <label for="meta-qui" class="block text-xs font-semibold text-gray-400 mb-1">Quinta-feira</label>
+            <div class="relative">
+              <span class="absolute left-3 top-1/2 -translate-y-1/2 text-xs text-gray-500">R$</span>
+              <input type="number" id="meta-qui" min="0" step="50" value="500" class="meta-dia-input w-full pl-8 pr-2 py-2 bg-graphite-900 border border-graphite-700 rounded-lg text-sm font-bold text-white focus:border-gold-400 focus:outline-none" />
+            </div>
+          </div>
+
+          <div class="bg-graphite-850 border border-bordeaux-700/60 rounded-xl p-3">
+            <label for="meta-sex" class="block text-xs font-semibold text-gold-400 mb-1">Sexta-feira</label>
+            <div class="relative">
+              <span class="absolute left-3 top-1/2 -translate-y-1/2 text-xs text-gray-500">R$</span>
+              <input type="number" id="meta-sex" min="0" step="50" value="1000" class="meta-dia-input w-full pl-8 pr-2 py-2 bg-graphite-900 border border-graphite-700 rounded-lg text-sm font-bold text-white focus:border-gold-400 focus:outline-none" />
+            </div>
+          </div>
+
+          <div class="bg-graphite-850 border border-bordeaux-700/60 rounded-xl p-3">
+            <label for="meta-sab" class="block text-xs font-semibold text-gold-400 mb-1">Sábado</label>
+            <div class="relative">
+              <span class="absolute left-3 top-1/2 -translate-y-1/2 text-xs text-gray-500">R$</span>
+              <input type="number" id="meta-sab" min="0" step="50" value="1000" class="meta-dia-input w-full pl-8 pr-2 py-2 bg-graphite-900 border border-graphite-700 rounded-lg text-sm font-bold text-white focus:border-gold-400 focus:outline-none" />
+            </div>
+          </div>
+
+          <div class="bg-graphite-850 border border-bordeaux-700/60 rounded-xl p-3">
+            <label for="meta-dom" class="block text-xs font-semibold text-gold-400 mb-1">Domingo</label>
+            <div class="relative">
+              <span class="absolute left-3 top-1/2 -translate-y-1/2 text-xs text-gray-500">R$</span>
+              <input type="number" id="meta-dom" min="0" step="50" value="1000" class="meta-dia-input w-full pl-8 pr-2 py-2 bg-graphite-900 border border-graphite-700 rounded-lg text-sm font-bold text-white focus:border-gold-400 focus:outline-none" />
+            </div>
+          </div>
+
+          <div class="col-span-2 sm:col-span-1 bg-bordeaux-950/40 border border-bordeaux-700/70 rounded-xl p-3">
+            <label for="num-semanas" class="block text-xs font-semibold text-bordeaux-400 mb-1">Semanas/Mês</label>
+            <input type="number" id="num-semanas" min="1" max="5" step="0.1" value="4" class="w-full px-3 py-2 bg-graphite-900 border border-bordeaux-700/60 rounded-lg text-sm font-bold text-gold-400 focus:border-gold-400 focus:outline-none" />
+          </div>
+        </div>
+      </div>
+
+      <!-- Grade Principal: Ajuste de Custos (Esquerda) + Gráfico & Tabela (Direita) -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+
+        <!-- Painel de Ajuste de Custos (7 colunas) -->
+        <div class="lg:col-span-7 bg-graphite-900 border border-graphite-800 rounded-2xl p-5 sm:p-6 shadow-lg space-y-6">
+          <div>
+            <h2 class="text-base sm:text-lg font-bold text-white flex items-center gap-2">
+              <span class="w-2.5 h-2.5 rounded-full bg-bordeaux-500"></span>
+              Ajuste de Custos Operacionais, Equipe e Reserva
+            </h2>
+            <p class="text-xs text-gray-400 mt-0.5">Arraste os controles ou digite os valores exatos da sua operação</p>
+          </div>
+
+          <!-- 1. Produtos e Insumos -->
+          <div class="bg-graphite-850 border border-graphite-700/80 rounded-xl p-4 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <label for="input-produtos-sem" class="text-sm font-bold text-white">1. Reposição Semanal de Produtos / Insumos</label>
+                <p class="text-xs text-gray-400">Shampoos, flotadores, ceras, microfibras, aplicadores</p>
+              </div>
+              <div class="text-right">
+                <span id="lbl-produtos-mensal" class="text-xs font-semibold text-gold-400">R$ 2.160,00 / mês (12,0%)</span>
+              </div>
+            </div>
+            <div class="flex items-center gap-4">
+              <input type="range" id="slider-produtos-sem" min="100" max="1500" step="10" value="540" class="flex-1" />
+              <div class="relative w-32 shrink-0">
+                <span class="absolute left-3 top-1/2 -translate-y-1/2 text-xs text-gray-400">R$</span>
+                <input type="number" id="input-produtos-sem" min="0" step="10" value="540" class="w-full pl-8 pr-2 py-2 bg-graphite-900 border border-graphite-700 rounded-lg text-sm font-bold text-white focus:border-gold-400 focus:outline-none" />
+              </div>
+            </div>
+          </div>
+
+          <!-- 2. Gasolina e Deslocamento -->
+          <div class="bg-graphite-850 border border-graphite-700/80 rounded-xl p-4 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <label for="input-gasolina-sem" class="text-sm font-bold text-white">2. Gasto Semanal de Gasolina / Deslocamento</label>
+                <p class="text-xs text-gray-400">Combustível para atendimentos em rota e compras</p>
+              </div>
+              <div class="text-right">
+                <span id="lbl-gasolina-mensal" class="text-xs font-semibold text-gold-400">R$ 1.800,00 / mês (10,0%)</span>
+              </div>
+            </div>
+            <div class="flex items-center gap-4">
+              <input type="range" id="slider-gasolina-sem" min="100" max="1200" step="10" value="450" class="flex-1" />
+              <div class="relative w-32 shrink-0">
+                <span class="absolute left-3 top-1/2 -translate-y-1/2 text-xs text-gray-400">R$</span>
+                <input type="number" id="input-gasolina-sem" min="0" step="10" value="450" class="w-full pl-8 pr-2 py-2 bg-graphite-900 border border-graphite-700 rounded-lg text-sm font-bold text-white focus:border-gold-400 focus:outline-none" />
+              </div>
+            </div>
+          </div>
+
+          <!-- 3. Funcionário (Fixo Mensal ou Base Fixa + Comissão %) -->
+          <div class="bg-graphite-850 border border-graphite-700/80 rounded-xl p-4 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <span class="text-sm font-bold text-white">3. Custo Mensal com Funcionário</span>
+                <p class="text-xs text-gray-400">Escolha entre valor fixo mensal ou base fixa + comissão</p>
+              </div>
+              <div class="text-right">
+                <span id="lbl-func-mensal" class="text-xs font-semibold text-gold-400">R$ 3.600,00 / mês (20,0%)</span>
+              </div>
+            </div>
+
+            <!-- Alternador de Modelo do Funcionário -->
+            <div class="grid grid-cols-2 gap-2 p-1 bg-graphite-900 rounded-xl border border-graphite-700">
+              <button type="button" id="func-mode-fixo" class="py-1.5 px-3 rounded-lg text-xs font-semibold transition bg-bordeaux-700 text-white">
+                Valor Fixo Mensal
+              </button>
+              <button type="button" id="func-mode-comissao" class="py-1.5 px-3 rounded-lg text-xs font-semibold transition text-gray-400 hover:text-white">
+                Base Fixa + Comissão %
+              </button>
+            </div>
+
+            <!-- Painel Modo Fixo -->
+            <div id="panel-func-fixo" class="flex items-center gap-4 pt-1">
+              <input type="range" id="slider-func-fixo" min="1000" max="6000" step="50" value="3600" class="flex-1" />
+              <div class="relative w-32 shrink-0">
+                <span class="absolute left-3 top-1/2 -translate-y-1/2 text-xs text-gray-400">R$</span>
+                <input type="number" id="input-func-fixo" min="0" step="50" value="3600" class="w-full pl-8 pr-2 py-2 bg-graphite-900 border border-graphite-700 rounded-lg text-sm font-bold text-white focus:border-gold-400 focus:outline-none" />
+              </div>
+            </div>
+
+            <!-- Painel Modo Base + Comissão -->
+            <div id="panel-func-comissao" class="hidden grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+              <div>
+                <label for="input-func-base" class="block text-xs text-gray-400 mb-1">Salário Base Mensal (R$)</label>
+                <div class="relative">
+                  <span class="absolute left-3 top-1/2 -translate-y-1/2 text-xs text-gray-400">R$</span>
+                  <input type="number" id="input-func-base" min="0" step="50" value="1800" class="w-full pl-8 pr-2 py-2 bg-graphite-900 border border-graphite-700 rounded-lg text-sm font-bold text-white focus:border-gold-400 focus:outline-none" />
+                </div>
+              </div>
+              <div>
+                <label for="input-func-pct" class="block text-xs text-gray-400 mb-1">Comissão sobre Faturamento (%)</label>
+                <div class="relative">
+                  <input type="number" id="input-func-pct" min="0" max="50" step="0.5" value="10" class="w-full pl-3 pr-8 py-2 bg-graphite-900 border border-graphite-700 rounded-lg text-sm font-bold text-white focus:border-gold-400 focus:outline-none" />
+                  <span class="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-gray-400">%</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 4. Custos Fixos Mensais -->
+          <div class="bg-graphite-850 border border-graphite-700/80 rounded-xl p-4 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <label for="input-fixos-mensal" class="text-sm font-bold text-white">4. Custos Fixos Mensais</label>
+                <p class="text-xs text-gray-400">DAS MEI, anúncios/tráfego pago, internet, manutenção de máquinas</p>
+              </div>
+              <div class="text-right">
+                <span id="lbl-fixos-mensal" class="text-xs font-semibold text-gold-400">R$ 360,00 / sem (8,0%)</span>
+              </div>
+            </div>
+            <div class="flex items-center gap-4">
+              <input type="range" id="slider-fixos-mensal" min="200" max="4000" step="20" value="1440" class="flex-1" />
+              <div class="relative w-32 shrink-0">
+                <span class="absolute left-3 top-1/2 -translate-y-1/2 text-xs text-gray-400">R$</span>
+                <input type="number" id="input-fixos-mensal" min="0" step="20" value="1440" class="w-full pl-8 pr-2 py-2 bg-graphite-900 border border-graphite-700 rounded-lg text-sm font-bold text-white focus:border-gold-400 focus:outline-none" />
+              </div>
+            </div>
+          </div>
+
+          <!-- 5. Percentual do Fundo de Reserva -->
+          <div class="bg-graphite-850 border border-sky-900/60 rounded-xl p-4 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <label for="input-reserva-pct" class="text-sm font-bold text-white">5. Fundo de Reserva / Caixa da Empresa (%)</label>
+                <p class="text-xs text-gray-400">Porcentagem separada toda semana antes de retirar o lucro</p>
+              </div>
+              <div class="text-right">
+                <span id="lbl-reserva-valor" class="text-xs font-semibold text-sky-400">R$ 1.800,00 / mês (R$ 450,00/sem)</span>
+              </div>
+            </div>
+            <div class="flex items-center gap-4">
+              <input type="range" id="slider-reserva-pct" min="0" max="30" step="1" value="10" class="flex-1" />
+              <div class="relative w-32 shrink-0">
+                <input type="number" id="input-reserva-pct" min="0" max="50" step="1" value="10" class="w-full pl-3 pr-8 py-2 bg-graphite-900 border border-graphite-700 rounded-lg text-sm font-bold text-sky-400 focus:border-sky-400 focus:outline-none" />
+                <span class="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-gray-400">%</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Gráfico Interativo & Tabela Resumo (5 colunas) -->
+        <div class="lg:col-span-5 flex flex-col gap-6">
+          <!-- Card do Gráfico -->
+          <div class="bg-graphite-900 border border-graphite-800 rounded-2xl p-5 sm:p-6 shadow-lg">
+            <div class="flex items-center justify-between mb-4">
+              <div>
+                <h3 class="text-base font-bold text-white">Distribuição do Faturamento</h3>
+                <p class="text-xs text-gray-400">Visão proporcional de cada R$ 1,00 que entra</p>
+              </div>
+              <div class="flex gap-1 bg-graphite-850 p-1 rounded-xl border border-graphite-700">
+                <button type="button" id="chart-type-doughnut" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-bordeaux-700 text-white transition">Rosca</button>
+                <button type="button" id="chart-type-bar" class="px-2.5 py-1 rounded-lg text-xs font-semibold text-gray-400 hover:text-white transition">Barras</button>
+              </div>
+            </div>
+            <div class="relative h-64 w-full">
+              <canvas id="finance-chart"></canvas>
+            </div>
+          </div>
+
+          <!-- Tabela Resumo Semanal vs. Mensal -->
+          <div class="bg-graphite-900 border border-graphite-800 rounded-2xl p-5 shadow-lg overflow-hidden">
+            <h3 class="text-base font-bold text-white mb-3">Resumo Semanal vs. Mensal</h3>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse">
+                <thead>
+                  <tr class="border-b border-graphite-800 text-[11px] uppercase tracking-wider text-gray-400">
+                    <th class="py-2.5 pr-2">Categoria</th>
+                    <th class="py-2.5 px-2 text-right">Semanal</th>
+                    <th class="py-2.5 px-2 text-right">Mensal</th>
+                    <th class="py-2.5 pl-2 text-right">%</th>
+                  </tr>
+                </thead>
+                <tbody id="summary-table-body" class="divide-y divide-graphite-800/70 text-xs">
+                  <!-- Preenchido via JS -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- ABA 2: CONTROLE DIÁRIO & SEMANAL (LANÇAMENTOS)                      -->
+    <!-- =================================================================== -->
+    <section id="tab-lancamentos" class="tab-panel hidden space-y-6">
+
+      <!-- Barra de Progresso Semanal vs. Tetos da Aba 1 -->
+      <div class="bg-graphite-900 border border-graphite-800 rounded-2xl p-5 sm:p-6 shadow-lg">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-5">
+          <div>
+            <h2 class="text-base sm:text-lg font-bold text-white">Acompanhamento dos Tetos da Semana</h2>
+            <p class="text-xs text-gray-400">Compara os lançamentos registrados abaixo com os limites configurados na Aba 1</p>
+          </div>
+          <div id="lanc-saldo-badge" class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-xl bg-emerald-950/60 border border-emerald-800/60 text-xs font-bold text-emerald-400">
+            Saldo Lançado: R$ 0,00
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <!-- Progresso Meta de Entradas Semanal -->
+          <div class="bg-graphite-850 border border-graphite-700/80 rounded-xl p-4">
+            <div class="flex justify-between text-xs mb-1.5">
+              <span class="font-semibold text-gray-300">Entradas vs. Meta Semanal</span>
+              <span id="prog-entradas-txt" class="font-bold text-gold-400">R$ 0,00 / R$ 4.500,00</span>
+            </div>
+            <div class="w-full h-2.5 bg-graphite-900 rounded-full overflow-hidden">
+              <div id="prog-entradas-bar" class="h-full bg-gold-400 rounded-full transition-all duration-300" style="width: 0%"></div>
+            </div>
+            <p id="prog-entradas-pct" class="text-[11px] text-gray-400 mt-1.5">0% da meta semanal atingida</p>
+          </div>
+
+          <!-- Progresso Teto Produtos -->
+          <div class="bg-graphite-850 border border-graphite-700/80 rounded-xl p-4">
+            <div class="flex justify-between text-xs mb-1.5">
+              <span class="font-semibold text-gray-300">Gasto Produtos vs. Teto</span>
+              <span id="prog-produtos-txt" class="font-bold text-emerald-400">R$ 0,00 / R$ 540,00</span>
+            </div>
+            <div class="w-full h-2.5 bg-graphite-900 rounded-full overflow-hidden">
+              <div id="prog-produtos-bar" class="h-full bg-emerald-400 rounded-full transition-all duration-300" style="width: 0%"></div>
+            </div>
+            <p id="prog-produtos-pct" class="text-[11px] text-gray-400 mt-1.5">Disponível: R$ 540,00</p>
+          </div>
+
+          <!-- Progresso Teto Gasolina -->
+          <div class="bg-graphite-850 border border-graphite-700/80 rounded-xl p-4">
+            <div class="flex justify-between text-xs mb-1.5">
+              <span class="font-semibold text-gray-300">Gasto Gasolina vs. Teto</span>
+              <span id="prog-gasolina-txt" class="font-bold text-emerald-400">R$ 0,00 / R$ 450,00</span>
+            </div>
+            <div class="w-full h-2.5 bg-graphite-900 rounded-full overflow-hidden">
+              <div id="prog-gasolina-bar" class="h-full bg-emerald-400 rounded-full transition-all duration-300" style="width: 0%"></div>
+            </div>
+            <p id="prog-gasolina-pct" class="text-[11px] text-gray-400 mt-1.5">Disponível: R$ 450,00</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Formulários de Lançamento Rápido: Entradas e Saídas -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <!-- Formulário de Entrada (Serviços) -->
+        <form id="form-entrada" class="bg-graphite-900 border border-graphite-800 rounded-2xl p-5 sm:p-6 shadow-lg space-y-4">
+          <div class="flex items-center gap-2.5 border-b border-graphite-800 pb-3">
+            <div class="w-8 h-8 rounded-lg bg-emerald-950 border border-emerald-700/60 flex items-center justify-center text-emerald-400 font-bold">+</div>
+            <div>
+              <h3 class="text-base font-bold text-white">Lançar Entrada (Serviço Realizado)</h3>
+              <p class="text-xs text-gray-400">Registre os atendimentos do dia para acompanhar a meta</p>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label for="ent-data" class="block text-xs font-medium text-gray-400 mb-1">Data</label>
+              <input type="date" id="ent-data" required class="w-full px-3 py-2 bg-graphite-850 border border-graphite-700 rounded-xl text-sm text-white focus:border-emerald-400 focus:outline-none" />
+            </div>
+            <div>
+              <label for="ent-dia" class="block text-xs font-medium text-gray-400 mb-1">Dia da Semana</label>
+              <select id="ent-dia" class="w-full px-3 py-2 bg-graphite-850 border border-graphite-700 rounded-xl text-sm text-white focus:border-emerald-400 focus:outline-none">
+                <option value="Terça">Terça-feira</option>
+                <option value="Quarta">Quarta-feira</option>
+                <option value="Quinta">Quinta-feira</option>
+                <option value="Sexta">Sexta-feira</option>
+                <option value="Sábado">Sábado</option>
+                <option value="Domingo">Domingo</option>
+                <option value="Segunda">Segunda-feira</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label for="ent-cliente" class="block text-xs font-medium text-gray-400 mb-1">Cliente / Bairro</label>
+              <input type="text" id="ent-cliente" placeholder="Ex.: João — Infraero II" required class="w-full px-3 py-2 bg-graphite-850 border border-graphite-700 rounded-xl text-sm text-white placeholder-gray-500 focus:border-emerald-400 focus:outline-none" />
+            </div>
+            <div>
+              <label for="ent-servico" class="block text-xs font-medium text-gray-400 mb-1">Tipo de Serviço</label>
+              <input type="text" id="ent-servico" placeholder="Ex.: Combo Lavagem + Higienização" required class="w-full px-3 py-2 bg-graphite-850 border border-graphite-700 rounded-xl text-sm text-white placeholder-gray-500 focus:border-emerald-400 focus:outline-none" />
+            </div>
+          </div>
+
+          <div class="flex flex-col sm:flex-row items-stretch sm:items-end gap-3 pt-1">
+            <div class="flex-1">
+              <label for="ent-valor" class="block text-xs font-medium text-gray-400 mb-1">Valor Cobrado (R$)</label>
+              <div class="relative">
+                <span class="absolute left-3 top-1/2 -translate-y-1/2 text-xs text-gray-400">R$</span>
+                <input type="number" id="ent-valor" min="1" step="0.01" placeholder="150,00" required class="w-full pl-8 pr-3 py-2.5 bg-graphite-850 border border-graphite-700 rounded-xl text-sm font-bold text-emerald-400 focus:border-emerald-400 focus:outline-none" />
+              </div>
+            </div>
+            <button type="submit" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-bold transition shadow-md">
+              + Adicionar Entrada
+            </button>
+          </div>
+        </form>
+
+        <!-- Formulário de Saída (Despesas) -->
+        <form id="form-saida" class="bg-graphite-900 border border-graphite-800 rounded-2xl p-5 sm:p-6 shadow-lg space-y-4">
+          <div class="flex items-center gap-2.5 border-b border-graphite-800 pb-3">
+            <div class="w-8 h-8 rounded-lg bg-bordeaux-900 border border-bordeaux-700/60 flex items-center justify-center text-bordeaux-400 font-bold">-</div>
+            <div>
+              <h3 class="text-base font-bold text-white">Lançar Saída / Despesa</h3>
+              <p class="text-xs text-gray-400">Controle cada gasto de produtos, gasolina, equipe ou fixos</p>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label for="sai-data" class="block text-xs font-medium text-gray-400 mb-1">Data</label>
+              <input type="date" id="sai-data" required class="w-full px-3 py-2 bg-graphite-850 border border-graphite-700 rounded-xl text-sm text-white focus:border-bordeaux-500 focus:outline-none" />
+            </div>
+            <div>
+              <label for="sai-categoria" class="block text-xs font-medium text-gray-400 mb-1">Categoria</label>
+              <select id="sai-categoria" class="w-full px-3 py-2 bg-graphite-850 border border-graphite-700 rounded-xl text-sm text-white focus:border-bordeaux-500 focus:outline-none">
+                <option value="Produtos">Produtos / Insumos</option>
+                <option value="Gasolina">Gasolina / Deslocamento</option>
+                <option value="Funcionário">Funcionário (Diária/Salário)</option>
+                <option value="Custos Fixos">Custos Fixos (MEI/Anúncios/Manut.)</option>
+              </select>
+            </div>
+          </div>
+
+          <div>
+            <label for="sai-desc" class="block text-xs font-medium text-gray-400 mb-1">Descrição do Gasto</label>
+            <input type="text" id="sai-desc" placeholder="Ex.: Galão Flotador 5L + Panos Microfibra" required class="w-full px-3 py-2 bg-graphite-850 border border-graphite-700 rounded-xl text-sm text-white placeholder-gray-500 focus:border-bordeaux-500 focus:outline-none" />
+          </div>
+
+          <div class="flex flex-col sm:flex-row items-stretch sm:items-end gap-3 pt-1">
+            <div class="flex-1">
+              <label for="sai-valor" class="block text-xs font-medium text-gray-400 mb-1">Valor Pago (R$)</label>
+              <div class="relative">
+                <span class="absolute left-3 top-1/2 -translate-y-1/2 text-xs text-gray-400">R$</span>
+                <input type="number" id="sai-valor" min="0.01" step="0.01" placeholder="120,00" required class="w-full pl-8 pr-3 py-2.5 bg-graphite-850 border border-graphite-700 rounded-xl text-sm font-bold text-bordeaux-400 focus:border-bordeaux-500 focus:outline-none" />
+              </div>
+            </div>
+            <button type="submit" class="px-5 py-2.5 rounded-xl bg-bordeaux-700 hover:bg-bordeaux-600 text-white text-sm font-bold transition shadow-md">
+              - Registrar Saída
+            </button>
+          </div>
+        </form>
+      </div>
+
+      <!-- Histórico Filtrável & Exportação CSV -->
+      <div class="bg-graphite-900 border border-graphite-800 rounded-2xl p-5 sm:p-6 shadow-lg">
+        <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4 mb-5">
+          <div>
+            <h3 class="text-base sm:text-lg font-bold text-white">Histórico de Movimentações</h3>
+            <p class="text-xs text-gray-400">Filtre por tipo ou categoria e exporte para planilha Excel/CSV</p>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2">
+            <select id="filter-tipo" class="px-3 py-2 bg-graphite-850 border border-graphite-700 rounded-xl text-xs font-medium text-gray-200 focus:outline-none">
+              <option value="todos">Todos os Lançamentos</option>
+              <option value="entrada">Somente Entradas (+)</option>
+              <option value="saida">Somente Saídas (-)</option>
+              <option value="Produtos">Categoria: Produtos</option>
+              <option value="Gasolina">Categoria: Gasolina</option>
+              <option value="Funcionário">Categoria: Funcionário</option>
+              <option value="Custos Fixos">Categoria: Custos Fixos</option>
+            </select>
+
+            <button type="button" id="btn-export-csv" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-gold-500/15 hover:bg-gold-500/25 text-gold-400 border border-gold-500/40 text-xs font-semibold transition">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+              </svg>
+              Exportar CSV / Excel
+            </button>
+
+            <button type="button" id="btn-clear-lancamentos" class="px-3 py-2 rounded-xl bg-graphite-850 hover:bg-bordeaux-950 text-gray-400 hover:text-bordeaux-400 border border-graphite-700 text-xs font-medium transition">
+              Limpar Lista
+            </button>
+          </div>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="border-b border-graphite-800 text-[11px] uppercase tracking-wider text-gray-400">
+                <th class="py-3 px-3">Data</th>
+                <th class="py-3 px-3">Tipo</th>
+                <th class="py-3 px-3">Descrição / Cliente & Serviço</th>
+                <th class="py-3 px-3">Categoria / Dia</th>
+                <th class="py-3 px-3 text-right">Valor</th>
+                <th class="py-3 px-3 text-center">Ação</th>
+              </tr>
+            </thead>
+            <tbody id="lancamentos-table-body" class="divide-y divide-graphite-800/70 text-xs sm:text-sm">
+              <!-- Preenchido via JS -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- ABA 3: GUIA DE DIVISÃO DE CAIXA & FECHAMENTO DE DOMINGO             -->
+    <!-- =================================================================== -->
+    <section id="tab-fechamento" class="tab-panel hidden space-y-6">
+
+      <!-- Calculadora de Fechamento Semanal (Domingo) -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <!-- Entradas do Fechamento (5 colunas) -->
+        <div class="lg:col-span-5 bg-graphite-900 border border-graphite-800 rounded-2xl p-5 sm:p-6 shadow-lg space-y-5">
+          <div>
+            <span class="px-2.5 py-1 text-[11px] font-bold uppercase tracking-wider rounded-full bg-gold-500/15 text-gold-400 border border-gold-500/30">
+              Rotina de Domingo à Noite
+            </span>
+            <h2 class="text-lg font-bold text-white mt-2">Calculadora de Fechamento da Semana</h2>
+            <p class="text-xs text-gray-400 mt-1">Informe o que entrou e o que saiu na semana para saber exatamente quanto transferir para cada conta.</p>
+          </div>
+
+          <div class="space-y-4">
+            <div>
+              <label for="fech-entradas" class="block text-xs font-semibold text-gray-300 mb-1">Total que Entrou na Semana (Pix + Cartão + Dinheiro)</label>
+              <div class="relative">
+                <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-sm text-gray-400">R$</span>
+                <input type="number" id="fech-entradas" min="0" step="10" value="4500" class="w-full pl-10 pr-3 py-3 bg-graphite-850 border border-graphite-700 rounded-xl text-base font-extrabold text-white focus:border-gold-400 focus:outline-none" />
+              </div>
+            </div>
+
+            <div>
+              <label for="fech-gastos-rua" class="block text-xs font-semibold text-gray-300 mb-1">Total Gasto na Rua (Produtos + Gasolina da Semana)</label>
+              <div class="relative">
+                <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-sm text-gray-400">R$</span>
+                <input type="number" id="fech-gastos-rua" min="0" step="10" value="990" class="w-full pl-10 pr-3 py-3 bg-graphite-850 border border-graphite-700 rounded-xl text-base font-extrabold text-bordeaux-400 focus:border-bordeaux-500 focus:outline-none" />
+              </div>
+            </div>
+
+            <div>
+              <label for="fech-func-pago" class="block text-xs font-semibold text-gray-300 mb-1">Valor Pago/Separado ao Funcionário na Semana</label>
+              <div class="relative">
+                <span class="absolute left-3 top-1/2 -translate-y-1/2 text-sm text-gray-400">R$</span>
+                <input type="number" id="fech-func-pago" min="0" step="10" value="900" class="w-full pl-10 pr-3 py-3 bg-graphite-850 border border-graphite-700 rounded-xl text-base font-extrabold text-gray-200 focus:border-gold-400 focus:outline-none" />
+              </div>
+            </div>
+
+            <button type="button" id="btn-puxar-aba2" class="w-full py-2.5 px-4 rounded-xl bg-graphite-850 hover:bg-graphite-800 text-gold-400 border border-graphite-700 text-xs font-semibold transition flex items-center justify-center gap-2">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+              </svg>
+              Puxar Valores Lançados na Aba 2
+            </button>
+          </div>
+        </div>
+
+        <!-- Resultado da Divisão entre Contas (7 colunas) -->
+        <div class="lg:col-span-7 bg-graphite-900 border border-graphite-800 rounded-2xl p-5 sm:p-6 shadow-lg flex flex-col justify-between space-y-6">
+          <div>
+            <h3 class="text-base sm:text-lg font-bold text-white">Onde Colocar Cada Real no Fechamento</h3>
+            <p class="text-xs text-gray-400 mt-0.5">Divisão automática baseada nos percentuais de Reserva e Fixos configurados na Aba 1</p>
+
+            <div class="mt-5 grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <!-- Card 1: Conta Operacional -->
+              <div class="bg-graphite-850 border border-bordeaux-700/60 rounded-2xl p-4 space-y-2">
+                <div class="flex items-center justify-between">
+                  <span class="text-xs font-bold uppercase text-bordeaux-400">1. Conta Operacional</span>
+                  <span class="text-[11px] px-2 py-0.5 rounded-full bg-bordeaux-950 text-bordeaux-300">Giro</span>
+                </div>
+                <div id="fech-res-operacional" class="text-2xl font-extrabold text-white">R$ 1.350,00</div>
+                <p class="text-[11px] text-gray-400 leading-relaxed">
+                  Deixe na conta de giro para cobrir a próxima semana de produtos, gasolina e rateio de fixos.
+                </p>
+              </div>
+
+              <!-- Card 2: Conta Reserva -->
+              <div class="bg-graphite-850 border border-sky-800/70 rounded-2xl p-4 space-y-2">
+                <div class="flex items-center justify-between">
+                  <span class="text-xs font-bold uppercase text-sky-400">2. Conta Reserva</span>
+                  <span id="fech-res-reserva-pct" class="text-[11px] px-2 py-0.5 rounded-full bg-sky-950 text-sky-300">10%</span>
+                </div>
+                <div id="fech-res-reserva" class="text-2xl font-extrabold text-sky-400">R$ 450,00</div>
+                <p class="text-[11px] text-gray-400 leading-relaxed">
+                  Transfira imediatamente para a caixinha blindada da empresa (emergências e equipamentos).
+                </p>
+              </div>
+
+              <!-- Card 3: Lucro Líquido Real -->
+              <div class="bg-gradient-to-br from-graphite-850 to-emerald-950/40 border border-emerald-700/70 rounded-2xl p-4 space-y-2">
+                <div class="flex items-center justify-between">
+                  <span class="text-xs font-bold uppercase text-emerald-400">3. Lucro Líquido</span>
+                  <span class="text-[11px] px-2 py-0.5 rounded-full bg-emerald-950 text-emerald-300">Seu Ganho</span>
+                </div>
+                <div id="fech-res-lucro" class="text-2xl font-extrabold text-emerald-400">R$ 1.800,00</div>
+                <p class="text-[11px] text-gray-400 leading-relaxed">
+                  Sobra real após pagar a operação da semana, separar fixos e guardar a reserva.
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Detalhamento Matemático Transparente -->
+          <div class="bg-graphite-850/80 border border-graphite-700/70 rounded-xl p-4 text-xs space-y-2">
+            <div class="flex justify-between text-gray-300">
+              <span>(+) Entradas brutas da semana:</span>
+              <span id="fech-det-entradas" class="font-semibold text-white">R$ 4.500,00</span>
+            </div>
+            <div class="flex justify-between text-gray-400">
+              <span>(-) Gastos de rua realizados (Produtos + Gasolina):</span>
+              <span id="fech-det-rua" class="text-bordeaux-400">- R$ 990,00</span>
+            </div>
+            <div class="flex justify-between text-gray-400">
+              <span>(-) Pagamento/Provisão de Funcionário:</span>
+              <span id="fech-det-func" class="text-bordeaux-400">- R$ 900,00</span>
+            </div>
+            <div class="flex justify-between text-gray-400">
+              <span>(-) Provisão semanal para Custos Fixos (MEI/Anúncios/Manut.):</span>
+              <span id="fech-det-fixos" class="text-gray-300">- R$ 360,00</span>
+            </div>
+            <div class="flex justify-between text-sky-400">
+              <span>(-) Transferência para Fundo de Reserva:</span>
+              <span id="fech-det-reserva">- R$ 450,00</span>
+            </div>
+            <div class="border-t border-graphite-700 pt-2 flex justify-between font-bold text-sm text-emerald-400">
+              <span>(=) Resultado Líquido Livre da Semana:</span>
+              <span id="fech-det-saldo">R$ 1.800,00</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Guia Prático das 2 Contas e Regras de Ouro -->
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+        <div class="bg-graphite-900 border border-graphite-800 rounded-2xl p-5">
+          <div class="w-9 h-9 rounded-xl bg-bordeaux-900/70 border border-bordeaux-700 flex items-center justify-center text-gold-400 font-bold mb-3">1</div>
+          <h4 class="text-sm font-bold text-white mb-1.5">Conta 1: Operacional (Giro Rápido)</h4>
+          <p class="text-xs text-gray-400 leading-relaxed">
+            Recebe todos os Pix e cartões dos clientes durante a semana. É dela que saem a gasolina diária, a reposição de produtos de sexta-feira e o pagamento do funcionário. Nunca misture gastos pessoais aqui.
+          </p>
+        </div>
+
+        <div class="bg-graphite-900 border border-graphite-800 rounded-2xl p-5">
+          <div class="w-9 h-9 rounded-xl bg-sky-950 border border-sky-800 flex items-center justify-center text-sky-400 font-bold mb-3">2</div>
+          <h4 class="text-sm font-bold text-white mb-1.5">Conta 2: Reserva & Lucro (Blindada)</h4>
+          <p class="text-xs text-gray-400 leading-relaxed">
+            Todo domingo à noite, transfira o valor da <strong class="text-sky-400">Reserva</strong> e o seu <strong class="text-emerald-400">Lucro Líquido</strong> para esta conta separada. Assim, a segunda-feira começa com o caixa limpo e previsível.
+          </p>
+        </div>
+
+        <div class="bg-graphite-900 border border-graphite-800 rounded-2xl p-5">
+          <div class="w-9 h-9 rounded-xl bg-emerald-950 border border-emerald-800 flex items-center justify-center text-emerald-400 font-bold mb-3">3</div>
+          <h4 class="text-sm font-bold text-white mb-1.5">Regra da Sobra de Insumos</h4>
+          <p class="text-xs text-gray-400 leading-relaxed">
+            Se o teto semanal de produtos é R$ 540,00 e você gastou R$ 400,00 na semana, deixe os R$ 140,00 na Conta Operacional para quando precisar comprar galões concentrados maiores.
+          </p>
+        </div>
+      </div>
+
+    </section>
+
+  </main>
+
+  <!-- Rodapé -->
+  <footer class="border-t border-graphite-800/80 bg-graphite-900/60 py-4 px-4 sm:px-6 lg:px-8 mt-8">
+    <div class="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-gray-500">
+      <span>Norte Prêmio • Sistema de Planejamento e Controle Financeiro</span>
+      <span>Os ajustes e lançamentos ficam salvos localmente no seu dispositivo.</span>
+    </div>
+  </footer>
+
+  <!-- Script Principal da Aplicação -->
+  <script>
+    (function () {
+      'use strict';
+
+      const STORAGE_KEY = 'norte_premio_financeiro_v1';
+
+      // Estado padrão inicial (Cenário R$ 18.000: Ter-Qui R$ 500 / Sex-Dom R$ 1.000)
+      const DEFAULT_STATE = {
+        metasDias: {
+          ter: 500,
+          qua: 500,
+          qui: 500,
+          sex: 1000,
+          sab: 1000,
+          dom: 1000,
+        },
+        semanas: 4,
+        custos: {
+          produtosSemanal: 540,
+          gasolinaSemanal: 450,
+          funcModo: 'fixo', // 'fixo' | 'comissao'
+          funcFixoMensal: 3600,
+          funcBaseMensal: 1800,
+          funcComissaoPct: 10,
+          fixosMensal: 1440,
+          reservaPct: 10,
+        },
+        chartType: 'doughnut',
+        lancamentos: []
+      };
+
+      let state = loadState();
+      let financeChart = null;
+      let confirmCallback = null;
+
+      // Utilitário de formatação em Real (BRL)
+      function formatBRL(value) {
+        const num = Number(value) || 0;
+        return num.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+      }
+
+      function formatPct(value) {
+        const num = Number(value) || 0;
+        return num.toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + '%';
+      }
+
+      // Carrega estado do localStorage com fallback seguro
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return JSON.parse(JSON.stringify(DEFAULT_STATE));
+          const parsed = JSON.parse(raw);
+          return {
+            ...JSON.parse(JSON.stringify(DEFAULT_STATE)),
+            ...parsed,
+            metasDias: { ...DEFAULT_STATE.metasDias, ...(parsed.metasDias || {}) },
+            custos: { ...DEFAULT_STATE.custos, ...(parsed.custos || {}) },
+            lancamentos: Array.isArray(parsed.lancamentos) ? parsed.lancamentos : []
+          };
+        } catch (err) {
+          console.error('Erro ao ler localStorage:', err);
+          return JSON.parse(JSON.stringify(DEFAULT_STATE));
+        }
+      }
+
+      // Salva estado no localStorage
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (err) {
+          console.error('Erro ao salvar no localStorage:', err);
+        }
+      }
+
+      // Toast amigável
+      function showToast(message, type = 'success') {
+        const container = document.getElementById('toast-container');
+        const toast = document.createElement('div');
+        const colors = type === 'error'
+          ? 'bg-bordeaux-900 border-bordeaux-600 text-white'
+          : 'bg-graphite-850 border-emerald-600/70 text-emerald-300';
+        toast.className = `pointer-events-auto px-4 py-3 rounded-xl border shadow-xl text-xs font-semibold flex items-center gap-2 transition-all duration-300 ${colors}`;
+        toast.innerHTML = `<span class="w-2 h-2 rounded-full ${type === 'error' ? 'bg-bordeaux-400' : 'bg-emerald-400'}"></span><span>${message}</span>`;
+        container.appendChild(toast);
+        setTimeout(() => {
+          toast.style.opacity = '0';
+          toast.style.transform = 'translateY(8px)';
+          setTimeout(() => toast.remove(), 300);
+        }, 2800);
+      }
+
+      // Modal de Confirmação Customizado
+      function openConfirm(title, message, onConfirm) {
+        const modal = document.getElementById('confirm-modal');
+        document.getElementById('confirm-title').textContent = title;
+        document.getElementById('confirm-message').textContent = message;
+        confirmCallback = onConfirm;
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+      }
+
+      function closeConfirm() {
+        const modal = document.getElementById('confirm-modal');
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+        confirmCallback = null;
+      }
+
+      document.getElementById('confirm-cancel-btn').addEventListener('click', closeConfirm);
+      document.getElementById('confirm-ok-btn').addEventListener('click', () => {
+        if (typeof confirmCallback === 'function') confirmCallback();
+        closeConfirm();
+      });
+
+      // Cálculo Central da Aba 1
+      function calculateMetrics() {
+        const { metasDias, semanas, custos } = state;
+        const fatSemanal =
+          (Number(metasDias.ter) || 0) +
+          (Number(metasDias.qua) || 0) +
+          (Number(metasDias.qui) || 0) +
+          (Number(metasDias.sex) || 0) +
+          (Number(metasDias.sab) || 0) +
+          (Number(metasDias.dom) || 0);
+
+        const numSemanas = Math.max(1, Number(semanas) || 4);
+        const fatMensal = fatSemanal * numSemanas;
+
+        const produtosSem = Number(custos.produtosSemanal) || 0;
+        const produtosMensal = produtosSem * numSemanas;
+
+        const gasolinaSem = Number(custos.gasolinaSemanal) || 0;
+        const gasolinaMensal = gasolinaSem * numSemanas;
+
+        let funcMensal = 0;
+        if (custos.funcModo === 'comissao') {
+          funcMensal = (Number(custos.funcBaseMensal) || 0) + (fatMensal * ((Number(custos.funcComissaoPct) || 0) / 100));
+        } else {
+          funcMensal = Number(custos.funcFixoMensal) || 0;
+        }
+        const funcSem = funcMensal / numSemanas;
+
+        const fixosMensal = Number(custos.fixosMensal) || 0;
+        const fixosSem = fixosMensal / numSemanas;
+
+        const custosOperacionaisMensal = produtosMensal + gasolinaMensal + funcMensal + fixosMensal;
+        const custosOperacionaisSem = custosOperacionaisMensal / numSemanas;
+
+        const reservaPct = Number(custos.reservaPct) || 0;
+        const reservaMensal = fatMensal * (reservaPct / 100);
+        const reservaSem = reservaMensal / numSemanas;
+
+        const lucroMensal = fatMensal - custosOperacionaisMensal - reservaMensal;
+        const lucroSem = lucroMensal / numSemanas;
+
+        const safeDiv = (part, total) => (total > 0 ? (part / total) * 100 : 0);
+
+        return {
+          numSemanas,
+          fatSemanal,
+          fatMensal,
+          produtosSem,
+          produtosMensal,
+          produtosPct: safeDiv(produtosMensal, fatMensal),
+          gasolinaSem,
+          gasolinaMensal,
+          gasolinaPct: safeDiv(gasolinaMensal, fatMensal),
+          funcSem,
+          funcMensal,
+          funcPct: safeDiv(funcMensal, fatMensal),
+          fixosSem,
+          fixosMensal,
+          fixosPct: safeDiv(fixosMensal, fatMensal),
+          custosOperacionaisSem,
+          custosOperacionaisMensal,
+          custosPct: safeDiv(custosOperacionaisMensal, fatMensal),
+          reservaSem,
+          reservaMensal,
+          reservaPct,
+          lucroSem,
+          lucroMensal,
+          lucroPct: safeDiv(lucroMensal, fatMensal),
+        };
+      }
+
+      // Sincroniza Inputs da UI com o Estado Atual
+      function syncInputsFromState() {
+        document.getElementById('meta-ter').value = state.metasDias.ter;
+        document.getElementById('meta-qua').value = state.metasDias.qua;
+        document.getElementById('meta-qui').value = state.metasDias.qui;
+        document.getElementById('meta-sex').value = state.metasDias.sex;
+        document.getElementById('meta-sab').value = state.metasDias.sab;
+        document.getElementById('meta-dom').value = state.metasDias.dom;
+        document.getElementById('num-semanas').value = state.semanas;
+
+        document.getElementById('slider-produtos-sem').value = Math.min(1500, state.custos.produtosSemanal);
+        document.getElementById('input-produtos-sem').value = state.custos.produtosSemanal;
+
+        document.getElementById('slider-gasolina-sem').value = Math.min(1200, state.custos.gasolinaSemanal);
+        document.getElementById('input-gasolina-sem').value = state.custos.gasolinaSemanal;
+
+        document.getElementById('slider-func-fixo').value = Math.min(6000, state.custos.funcFixoMensal);
+        document.getElementById('input-func-fixo').value = state.custos.funcFixoMensal;
+        document.getElementById('input-func-base').value = state.custos.funcBaseMensal;
+        document.getElementById('input-func-pct').value = state.custos.funcComissaoPct;
+
+        // Alterna visual modo funcionário
+        const isComissao = state.custos.funcModo === 'comissao';
+        document.getElementById('func-mode-fixo').className = `py-1.5 px-3 rounded-lg text-xs font-semibold transition ${!isComissao ? 'bg-bordeaux-700 text-white' : 'text-gray-400 hover:text-white'}`;
+        document.getElementById('func-mode-comissao').className = `py-1.5 px-3 rounded-lg text-xs font-semibold transition ${isComissao ? 'bg-bordeaux-700 text-white' : 'text-gray-400 hover:text-white'}`;
+        document.getElementById('panel-func-fixo').classList.toggle('hidden', isComissao);
+        document.getElementById('panel-func-fixo').classList.toggle('flex', !isComissao);
+        document.getElementById('panel-func-comissao').classList.toggle('hidden', !isComissao);
+        document.getElementById('panel-func-comissao').classList.toggle('grid', isComissao);
+
+        document.getElementById('slider-fixos-mensal').value = Math.min(4000, state.custos.fixosMensal);
+        document.getElementById('input-fixos-mensal').value = state.custos.fixosMensal;
+
+        document.getElementById('slider-reserva-pct').value = Math.min(30, state.custos.reservaPct);
+        document.getElementById('input-reserva-pct').value = state.custos.reservaPct;
+
+        // Botões tipo de gráfico
+        const isDoughnut = state.chartType === 'doughnut';
+        document.getElementById('chart-type-doughnut').className = `px-2.5 py-1 rounded-lg text-xs font-semibold transition ${isDoughnut ? 'bg-bordeaux-700 text-white' : 'text-gray-400 hover:text-white'}`;
+        document.getElementById('chart-type-bar').className = `px-2.5 py-1 rounded-lg text-xs font-semibold transition ${!isDoughnut ? 'bg-bordeaux-700 text-white' : 'text-gray-400 hover:text-white'}`;
+      }
+
+      // Atualiza toda a Aba 1 (KPIs, Labels, Alerta, Gráfico, Tabela)
+      function updateSimuladorUI() {
+        const m = calculateMetrics();
+
+        // KPIs
+        document.getElementById('kpi-semanas-badge').textContent = `${m.numSemanas} sem/mês`;
+        document.getElementById('kpi-fat-mensal').textContent = formatBRL(m.fatMensal);
+        document.getElementById('kpi-fat-semanal').textContent = `${formatBRL(m.fatSemanal)} / sem`;
+
+        document.getElementById('kpi-custos-pct').textContent = formatPct(m.custosPct);
+        document.getElementById('kpi-custos-mensal').textContent = formatBRL(m.custosOperacionaisMensal);
+        document.getElementById('kpi-custos-semanal').textContent = `${formatBRL(m.custosOperacionaisSem)} / sem`;
+
+        document.getElementById('kpi-reserva-pct').textContent = formatPct(m.reservaPct);
+        document.getElementById('kpi-reserva-mensal').textContent = formatBRL(m.reservaMensal);
+        document.getElementById('kpi-reserva-semanal').textContent = `${formatBRL(m.reservaSem)} / sem`;
+
+        document.getElementById('kpi-lucro-pct').textContent = formatPct(m.lucroPct);
+        document.getElementById('kpi-lucro-mensal').textContent = formatBRL(m.lucroMensal);
+        document.getElementById('kpi-lucro-semanal').textContent = `${formatBRL(m.lucroSem)} / sem`;
+
+        // Labels auxiliares nos sliders
+        document.getElementById('lbl-produtos-mensal').textContent = `${formatBRL(m.produtosMensal)} / mês (${formatPct(m.produtosPct)})`;
+        document.getElementById('lbl-gasolina-mensal').textContent = `${formatBRL(m.gasolinaMensal)} / mês (${formatPct(m.gasolinaPct)})`;
+        document.getElementById('lbl-func-mensal').textContent = `${formatBRL(m.funcMensal)} / mês (${formatPct(m.funcPct)})`;
+        document.getElementById('lbl-fixos-mensal').textContent = `${formatBRL(m.fixosSem)} / sem (${formatPct(m.fixosPct)})`;
+        document.getElementById('lbl-reserva-valor').textContent = `${formatBRL(m.reservaMensal)} / mês (${formatBRL(m.reservaSem)}/sem)`;
+
+        // Alerta de Margem
+        const alertBox = document.getElementById('margin-alert');
+        const alertTitle = document.getElementById('margin-alert-title');
+        const alertText = document.getElementById('margin-alert-text');
+        const lucroCard = document.getElementById('kpi-lucro-card');
+        const lucroValEl = document.getElementById('kpi-lucro-mensal');
+
+        if (m.lucroMensal < 0) {
+          alertBox.className = 'rounded-2xl p-4 border bg-bordeaux-950/80 border-bordeaux-600 text-bordeaux-200 flex items-start gap-3';
+          alertTitle.textContent = 'Prejuízo Projetado: Custos + Reserva superam o Faturamento!';
+          alertText.textContent = `Sua operação está fechando negativa em ${formatBRL(m.lucroMensal)}/mês. Aumente a meta diária ou reduza os gastos semanais e de equipe.`;
+          lucroCard.className = 'bg-gradient-to-br from-graphite-900 to-bordeaux-950/60 border border-bordeaux-600 rounded-2xl p-5 shadow-lg relative overflow-hidden';
+          lucroValEl.className = 'text-2xl sm:text-3xl font-extrabold text-bordeaux-400 tracking-tight';
+        } else if (m.lucroPct < 25) {
+          alertBox.className = 'rounded-2xl p-4 border bg-amber-950/60 border-amber-600/70 text-amber-200 flex items-start gap-3';
+          alertTitle.textContent = `Atenção: Margem Líquida Baixa (${formatPct(m.lucroPct)})`;
+          alertText.textContent = 'Sua sobra líquida está abaixo de 25% do faturamento. Avalie ajustar rotas para gastar menos gasolina ou elevar o ticket médio dos serviços.';
+          lucroCard.className = 'bg-gradient-to-br from-graphite-900 to-amber-950/30 border border-amber-700/60 rounded-2xl p-5 shadow-lg relative overflow-hidden';
+          lucroValEl.className = 'text-2xl sm:text-3xl font-extrabold text-amber-400 tracking-tight';
+        } else {
+          alertBox.className = 'hidden';
+          lucroCard.className = 'bg-gradient-to-br from-graphite-900 to-emerald-950/30 border border-emerald-800/60 rounded-2xl p-5 shadow-lg relative overflow-hidden';
+          lucroValEl.className = 'text-2xl sm:text-3xl font-extrabold text-emerald-400 tracking-tight';
+        }
+
+        // Tabela Resumo Semanal vs. Mensal
+        const rows = [
+          { nome: 'Produtos & Insumos', sem: m.produtosSem, mes: m.produtosMensal, pct: m.produtosPct, color: 'text-amber-400' },
+          { nome: 'Gasolina / Rota', sem: m.gasolinaSem, mes: m.gasolinaMensal, pct: m.gasolinaPct, color: 'text-orange-400' },
+          { nome: 'Funcionário', sem: m.funcSem, mes: m.funcMensal, pct: m.funcPct, color: 'text-bordeaux-400' },
+          { nome: 'Custos Fixos', sem: m.fixosSem, mes: m.fixosMensal, pct: m.fixosPct, color: 'text-purple-400' },
+          { nome: 'Fundo de Reserva', sem: m.reservaSem, mes: m.reservaMensal, pct: m.reservaPct, color: 'text-sky-400' },
+          { nome: 'Lucro Líquido', sem: m.lucroSem, mes: m.lucroMensal, pct: m.lucroPct, color: m.lucroMensal >= 0 ? 'text-emerald-400 font-bold' : 'text-bordeaux-400 font-bold' },
+        ];
+
+        const tbody = document.getElementById('summary-table-body');
+        tbody.innerHTML = rows.map(r => `
+          <tr class="hover:bg-graphite-850/60">
+            <td class="py-2.5 pr-2 font-medium text-gray-200">${r.nome}</td>
+            <td class="py-2.5 px-2 text-right text-gray-300">${formatBRL(r.sem)}</td>
+            <td class="py-2.5 px-2 text-right ${r.color}">${formatBRL(r.mes)}</td>
+            <td class="py-2.5 pl-2 text-right text-gray-400">${formatPct(r.pct)}</td>
+          </tr>
+        `).join('') + `
+          <tr class="bg-graphite-850 font-bold text-white border-t border-graphite-700">
+            <td class="py-2.5 pr-2">TOTAL</td>
+            <td class="py-2.5 px-2 text-right text-gold-400">${formatBRL(m.fatSemanal)}</td>
+            <td class="py-2.5 px-2 text-right text-gold-400">${formatBRL(m.fatMensal)}</td>
+            <td class="py-2.5 pl-2 text-right">100,0%</td>
+          </tr>
+        `;
+
+        renderChart(m);
+        updateLancamentosUI();
+        updateFechamentoUI();
+      }
+
+      // Renderiza / Atualiza Chart.js
+      function renderChart(m) {
+        const ctx = document.getElementById('finance-chart').getContext('2d');
+        const labels = [
+          'Produtos',
+          'Gasolina',
+          'Funcionário',
+          'Custos Fixos',
+          'Reserva Caixa',
+          'Lucro Líquido'
+        ];
+        const values = [
+          Math.max(0, m.produtosMensal),
+          Math.max(0, m.gasolinaMensal),
+          Math.max(0, m.funcMensal),
+          Math.max(0, m.fixosMensal),
+          Math.max(0, m.reservaMensal),
+          Math.max(0, m.lucroMensal),
+        ];
+        const bgColors = [
+          '#f59e0b', // Produtos (Âmbar)
+          '#f97316', // Gasolina (Laranja)
+          '#be123c', // Funcionário (Bordô/Carmesim)
+          '#a855f7', // Custos Fixos (Roxo)
+          '#38bdf8', // Reserva (Azul)
+          '#10b981', // Lucro Líquido (Esmeralda)
+        ];
+
+        if (financeChart && financeChart.config.type !== state.chartType) {
+          financeChart.destroy();
+          financeChart = null;
+        }
+
+        if (!financeChart) {
+          financeChart = new Chart(ctx, {
+            type: state.chartType,
+            data: {
+              labels,
+              datasets: [{
+                data: values,
+                backgroundColor: bgColors,
+                borderColor: '#12141a',
+                borderWidth: state.chartType === 'doughnut' ? 3 : 0,
+                borderRadius: state.chartType === 'bar' ? 8 : 0,
+              }]
+            },
+            options: {
+              responsive: true,
+              maintainAspectRatio: false,
+              plugins: {
+                legend: {
+                  display: state.chartType === 'doughnut',
+                  position: 'bottom',
+                  labels: {
+                    color: '#d1d5db',
+                    font: { size: 11, family: 'Inter' },
+                    boxWidth: 12,
+                    padding: 12
+                  }
+                },
+                tooltip: {
+                  backgroundColor: '#171a22',
+                  titleColor: '#f5c84c',
+                  bodyColor: '#f3f4f6',
+                  borderColor: '#2a303f',
+                  borderWidth: 1,
+                  padding: 10,
+                  callbacks: {
+                    label: function (context) {
+                      const val = context.raw || 0;
+                      const pct = m.fatMensal > 0 ? ((val / m.fatMensal) * 100).toFixed(1) : '0.0';
+                      return ` ${context.label}: ${formatBRL(val)} (${pct}%)`;
+                    }
+                  }
+                }
+              },
+              scales: state.chartType === 'bar' ? {
+                x: {
+                  ticks: { color: '#9ca3af', font: { size: 10 } },
+                  grid: { display: false }
+                },
+                y: {
+                  ticks: {
+                    color: '#9ca3af',
+                    font: { size: 10 },
+                    callback: (v) => 'R$ ' + v.toLocaleString('pt-BR')
+                  },
+                  grid: { color: '#1e222d' }
+                }
+              } : {}
+            }
+          });
+        } else {
+          financeChart.data.datasets[0].data = values;
+          financeChart.update('none');
+        }
+      }
+
+      // Atualiza Aba 2 (Progresso Semanal e Tabela de Lançamentos)
+      function updateLancamentosUI() {
+        const m = calculateMetrics();
+        let totalEntradas = 0;
+        let totalSaidas = 0;
+        let gastoProdutos = 0;
+        let gastoGasolina = 0;
+
+        state.lancamentos.forEach(item => {
+          const val = Number(item.valor) || 0;
+          if (item.tipo === 'entrada') {
+            totalEntradas += val;
+          } else {
+            totalSaidas += val;
+            if (item.categoria === 'Produtos') gastoProdutos += val;
+            if (item.categoria === 'Gasolina') gastoGasolina += val;
+          }
+        });
+
+        const saldo = totalEntradas - totalSaidas;
+        const badge = document.getElementById('lanc-saldo-badge');
+        badge.textContent = `Saldo Lançado: ${formatBRL(saldo)}`;
+        badge.className = saldo >= 0
+          ? 'inline-flex items-center gap-2 px-3.5 py-1.5 rounded-xl bg-emerald-950/60 border border-emerald-800/60 text-xs font-bold text-emerald-400'
+          : 'inline-flex items-center gap-2 px-3.5 py-1.5 rounded-xl bg-bordeaux-950/80 border border-bordeaux-700 text-xs font-bold text-bordeaux-400';
+
+        // Barra Entradas vs Meta Semanal
+        const pctEnt = m.fatSemanal > 0 ? Math.min(100, (totalEntradas / m.fatSemanal) * 100) : 0;
+        document.getElementById('prog-entradas-txt').textContent = `${formatBRL(totalEntradas)} / ${formatBRL(m.fatSemanal)}`;
+        document.getElementById('prog-entradas-bar').style.width = `${pctEnt}%`;
+        document.getElementById('prog-entradas-pct').textContent = `${pctEnt.toFixed(1)}% da meta semanal atingida`;
+
+        // Barra Produtos
+        const pctProd = m.produtosSem > 0 ? Math.min(100, (gastoProdutos / m.produtosSem) * 100) : 0;
+        const remProd = m.produtosSem - gastoProdutos;
+        document.getElementById('prog-produtos-txt').textContent = `${formatBRL(gastoProdutos)} / ${formatBRL(m.produtosSem)}`;
+        document.getElementById('prog-produtos-txt').className = remProd >= 0 ? 'font-bold text-emerald-400' : 'font-bold text-bordeaux-400';
+        document.getElementById('prog-produtos-bar').style.width = `${pctProd}%`;
+        document.getElementById('prog-produtos-bar').className = `h-full rounded-full transition-all duration-300 ${remProd >= 0 ? 'bg-emerald-400' : 'bg-bordeaux-500'}`;
+        document.getElementById('prog-produtos-pct').textContent = remProd >= 0
+          ? `Disponível no teto: ${formatBRL(remProd)}`
+          : `Ultrapassou o teto em ${formatBRL(Math.abs(remProd))}`;
+
+        // Barra Gasolina
+        const pctGas = m.gasolinaSem > 0 ? Math.min(100, (gastoGasolina / m.gasolinaSem) * 100) : 0;
+        const remGas = m.gasolinaSem - gastoGasolina;
+        document.getElementById('prog-gasolina-txt').textContent = `${formatBRL(gastoGasolina)} / ${formatBRL(m.gasolinaSem)}`;
+        document.getElementById('prog-gasolina-txt').className = remGas >= 0 ? 'font-bold text-emerald-400' : 'font-bold text-bordeaux-400';
+        document.getElementById('prog-gasolina-bar').style.width = `${pctGas}%`;
+        document.getElementById('prog-gasolina-bar').className = `h-full rounded-full transition-all duration-300 ${remGas >= 0 ? 'bg-emerald-400' : 'bg-bordeaux-500'}`;
+        document.getElementById('prog-gasolina-pct').textContent = remGas >= 0
+          ? `Disponível no teto: ${formatBRL(remGas)}`
+          : `Ultrapassou o teto em ${formatBRL(Math.abs(remGas))}`;
+
+        // Tabela Filtrada
+        const filtro = document.getElementById('filter-tipo').value;
+        const filtrados = state.lancamentos.filter(item => {
+          if (filtro === 'todos') return true;
+          if (filtro === 'entrada' || filtro === 'saida') return item.tipo === filtro;
+          return item.categoria === filtro;
+        });
+
+        const tbody = document.getElementById('lancamentos-table-body');
+        if (filtrados.length === 0) {
+          tbody.innerHTML = `
+            <tr>
+              <td colspan="6" class="py-8 text-center text-gray-500 text-xs">
+                Nenhum lançamento encontrado para este filtro. Utilize os formulários acima para registrar entradas ou despesas.
+              </td>
+            </tr>
+          `;
+          return;
+        }
+
+        tbody.innerHTML = filtrados.map(item => {
+          const isEntrada = item.tipo === 'entrada';
+          const dataFormatada = item.data ? item.data.split('-').reverse().join('/') : '-';
+          return `
+            <tr class="hover:bg-graphite-850/70 transition">
+              <td class="py-3 px-3 text-gray-300 whitespace-nowrap">${dataFormatada}</td>
+              <td class="py-3 px-3 whitespace-nowrap">
+                <span class="px-2 py-0.5 rounded-full text-[11px] font-bold ${isEntrada ? 'bg-emerald-950 text-emerald-400 border border-emerald-800/60' : 'bg-bordeaux-950 text-bordeaux-400 border border-bordeaux-800/60'}">
+                  ${isEntrada ? 'Entrada' : 'Saída'}
+                </span>
+              </td>
+              <td class="py-3 px-3 font-medium text-white">${escapeHTML(item.descricao)}</td>
+              <td class="py-3 px-3 text-gray-400">${escapeHTML(item.categoria)}</td>
+              <td class="py-3 px-3 text-right font-bold whitespace-nowrap ${isEntrada ? 'text-emerald-400' : 'text-bordeaux-400'}">
+                ${isEntrada ? '+' : '-'} ${formatBRL(item.valor)}
+              </td>
+              <td class="py-3 px-3 text-center">
+                <button type="button" data-delete-id="${item.id}" class="btn-del-lanc p-1.5 rounded-lg text-gray-400 hover:text-bordeaux-400 hover:bg-graphite-800 transition" title="Excluir lançamento">
+                  <svg class="w-4 h-4 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                  </svg>
+                </button>
+              </td>
+            </tr>
+          `;
+        }).join('');
+      }
+
+      function escapeHTML(str) {
+        return String(str || '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      // Atualiza Aba 3 (Calculadora de Fechamento Semanal)
+      function updateFechamentoUI() {
+        const m = calculateMetrics();
+        const entradas = Number(document.getElementById('fech-entradas').value) || 0;
+        const gastosRua = Number(document.getElementById('fech-gastos-rua').value) || 0;
+        const funcPago = Number(document.getElementById('fech-func-pago').value) || 0;
+
+        const reservaValor = entradas * (m.reservaPct / 100);
+        const provisaoFixos = m.fixosSem;
+        const giroProximaSemana = m.produtosSem + m.gasolinaSem + provisaoFixos;
+        const lucroLiquidoSemana = entradas - gastosRua - funcPago - provisaoFixos - reservaValor;
+
+        document.getElementById('fech-res-operacional').textContent = formatBRL(giroProximaSemana);
+        document.getElementById('fech-res-reserva-pct').textContent = formatPct(m.reservaPct);
+        document.getElementById('fech-res-reserva').textContent = formatBRL(reservaValor);
+
+        const lucroEl = document.getElementById('fech-res-lucro');
+        lucroEl.textContent = formatBRL(lucroLiquidoSemana);
+        lucroEl.className = lucroLiquidoSemana >= 0
+          ? 'text-2xl font-extrabold text-emerald-400'
+          : 'text-2xl font-extrabold text-bordeaux-400';
+
+        document.getElementById('fech-det-entradas').textContent = formatBRL(entradas);
+        document.getElementById('fech-det-rua').textContent = `- ${formatBRL(gastosRua)}`;
+        document.getElementById('fech-det-func').textContent = `- ${formatBRL(funcPago)}`;
+        document.getElementById('fech-det-fixos').textContent = `- ${formatBRL(provisaoFixos)}`;
+        document.getElementById('fech-det-reserva').textContent = `- ${formatBRL(reservaValor)}`;
+
+        const saldoDet = document.getElementById('fech-det-saldo');
+        saldoDet.textContent = formatBRL(lucroLiquidoSemana);
+        saldoDet.className = lucroLiquidoSemana >= 0 ? 'text-emerald-400' : 'text-bordeaux-400';
+      }
+
+      // Navegação entre Abas
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const target = btn.getAttribute('data-tab');
+          document.querySelectorAll('.tab-btn').forEach(b => {
+            b.className = 'tab-btn flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold whitespace-nowrap transition bg-graphite-850 text-gray-300 hover:bg-graphite-800 hover:text-white border border-graphite-700/80';
+          });
+          btn.className = 'tab-btn active flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold whitespace-nowrap transition bg-bordeaux-700 text-white shadow-md shadow-bordeaux-950/50 border border-bordeaux-500/40';
+
+          document.querySelectorAll('.tab-panel').forEach(panel => panel.classList.add('hidden'));
+          document.getElementById(`tab-${target}`).classList.remove('hidden');
+
+          if (target === 'simulador' && financeChart) {
+            financeChart.resize();
+          }
+        });
+      });
+
+      // Listeners dos Inputs de Metas Diárias
+      ['ter', 'qua', 'qui', 'sex', 'sab', 'dom'].forEach(dia => {
+        document.getElementById(`meta-${dia}`).addEventListener('input', (e) => {
+          state.metasDias[dia] = Math.max(0, Number(e.target.value) || 0);
+          saveState();
+          updateSimuladorUI();
+        });
+      });
+
+      document.getElementById('num-semanas').addEventListener('input', (e) => {
+        state.semanas = Math.max(1, Number(e.target.value) || 4);
+        saveState();
+        updateSimuladorUI();
+      });
+
+      // Presets de Cenários
+      document.getElementById('preset-18k').addEventListener('click', () => {
+        state.metasDias = { ter: 500, qua: 500, qui: 500, sex: 1000, sab: 1000, dom: 1000 };
+        state.semanas = 4;
+        state.custos.produtosSemanal = 540;
+        state.custos.gasolinaSemanal = 450;
+        state.custos.funcModo = 'fixo';
+        state.custos.funcFixoMensal = 3600;
+        state.custos.fixosMensal = 1440;
+        state.custos.reservaPct = 10;
+        saveState();
+        syncInputsFromState();
+        updateSimuladorUI();
+        showToast('Cenário R$ 18.000/mês carregado!');
+      });
+
+      document.getElementById('preset-15k').addEventListener('click', () => {
+        state.metasDias = { ter: 625, qua: 625, qui: 625, sex: 625, sab: 625, dom: 625 };
+        state.semanas = 4;
+        state.custos.produtosSemanal = 450;
+        state.custos.gasolinaSemanal = 375;
+        state.custos.funcModo = 'fixo';
+        state.custos.funcFixoMensal = 3000;
+        state.custos.fixosMensal = 1200;
+        state.custos.reservaPct = 10;
+        saveState();
+        syncInputsFromState();
+        updateSimuladorUI();
+        showToast('Cenário R$ 15.000/mês carregado!');
+      });
+
+      // Listeners Sliders <-> Inputs Numéricos
+      function bindSliderAndInput(sliderId, inputId, stateKey) {
+        const slider = document.getElementById(sliderId);
+        const input = document.getElementById(inputId);
+
+        slider.addEventListener('input', (e) => {
+          const val = Number(e.target.value) || 0;
+          input.value = val;
+          state.custos[stateKey] = val;
+          saveState();
+          updateSimuladorUI();
+        });
+
+        input.addEventListener('input', (e) => {
+          const val = Math.max(0, Number(e.target.value) || 0);
+          slider.value = Math.min(Number(slider.max), val);
+          state.custos[stateKey] = val;
+          saveState();
+          updateSimuladorUI();
+        });
+      }
+
+      bindSliderAndInput('slider-produtos-sem', 'input-produtos-sem', 'produtosSemanal');
+      bindSliderAndInput('slider-gasolina-sem', 'input-gasolina-sem', 'gasolinaSemanal');
+      bindSliderAndInput('slider-func-fixo', 'input-func-fixo', 'funcFixoMensal');
+      bindSliderAndInput('slider-fixos-mensal', 'input-fixos-mensal', 'fixosMensal');
+      bindSliderAndInput('slider-reserva-pct', 'input-reserva-pct', 'reservaPct');
+
+      // Modo Funcionário (Fixo vs. Base + Comissão)
+      document.getElementById('func-mode-fixo').addEventListener('click', () => {
+        state.custos.funcModo = 'fixo';
+        saveState();
+        syncInputsFromState();
+        updateSimuladorUI();
+      });
+
+      document.getElementById('func-mode-comissao').addEventListener('click', () => {
+        state.custos.funcModo = 'comissao';
+        saveState();
+        syncInputsFromState();
+        updateSimuladorUI();
+      });
+
+      document.getElementById('input-func-base').addEventListener('input', (e) => {
+        state.custos.funcBaseMensal = Math.max(0, Number(e.target.value) || 0);
+        saveState();
+        updateSimuladorUI();
+      });
+
+      document.getElementById('input-func-pct').addEventListener('input', (e) => {
+        state.custos.funcComissaoPct = Math.max(0, Number(e.target.value) || 0);
+        saveState();
+        updateSimuladorUI();
+      });
+
+      // Tipo de Gráfico (Rosca vs. Barras)
+      document.getElementById('chart-type-doughnut').addEventListener('click', () => {
+        state.chartType = 'doughnut';
+        saveState();
+        syncInputsFromState();
+        updateSimuladorUI();
+      });
+
+      document.getElementById('chart-type-bar').addEventListener('click', () => {
+        state.chartType = 'bar';
+        saveState();
+        syncInputsFromState();
+        updateSimuladorUI();
+      });
+
+      // Aba 2: Formulário de Entrada
+      document.getElementById('form-entrada').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const data = document.getElementById('ent-data').value;
+        const dia = document.getElementById('ent-dia').value;
+        const cliente = document.getElementById('ent-cliente').value.trim();
+        const servico = document.getElementById('ent-servico').value.trim();
+        const valor = parseFloat(document.getElementById('ent-valor').value);
+
+        if (!cliente || !servico || isNaN(valor) || valor <= 0) {
+          showToast('Preencha todos os campos da entrada corretamente.', 'error');
+          return;
+        }
+
+        state.lancamentos.unshift({
+          id: Date.now().toString(),
+          tipo: 'entrada',
+          data,
+          descricao: `${cliente} — ${servico}`,
+          categoria: `${dia}-feira`,
+          valor
+        });
+
+        saveState();
+        updateLancamentosUI();
+        document.getElementById('ent-cliente').value = '';
+        document.getElementById('ent-servico').value = '';
+        document.getElementById('ent-valor').value = '';
+        showToast(`Entrada de ${formatBRL(valor)} registrada!`);
+      });
+
+      // Aba 2: Formulário de Saída
+      document.getElementById('form-saida').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const data = document.getElementById('sai-data').value;
+        const categoria = document.getElementById('sai-categoria').value;
+        const desc = document.getElementById('sai-desc').value.trim();
+        const valor = parseFloat(document.getElementById('sai-valor').value);
+
+        if (!desc || isNaN(valor) || valor <= 0) {
+          showToast('Preencha todos os campos da despesa corretamente.', 'error');
+          return;
+        }
+
+        state.lancamentos.unshift({
+          id: Date.now().toString(),
+          tipo: 'saida',
+          data,
+          descricao: desc,
+          categoria,
+          valor
+        });
+
+        saveState();
+        updateLancamentosUI();
+        document.getElementById('sai-desc').value = '';
+        document.getElementById('sai-valor').value = '';
+        showToast(`Saída de ${formatBRL(valor)} lançada!`);
+      });
+
+      // Excluir lançamento individual
+      document.getElementById('lancamentos-table-body').addEventListener('click', (e) => {
+        const btn = e.target.closest('.btn-del-lanc');
+        if (!btn) return;
+        const id = btn.getAttribute('data-delete-id');
+        state.lancamentos = state.lancamentos.filter(item => item.id !== id);
+        saveState();
+        updateLancamentosUI();
+        showToast('Lançamento removido.');
+      });
+
+      // Filtro da tabela
+      document.getElementById('filter-tipo').addEventListener('change', updateLancamentosUI);
+
+      // Limpar todos os lançamentos
+      document.getElementById('btn-clear-lancamentos').addEventListener('click', () => {
+        if (state.lancamentos.length === 0) {
+          showToast('A lista já está vazia.', 'error');
+          return;
+        }
+        openConfirm(
+          'Limpar Todos os Lançamentos',
+          'Deseja apagar todo o histórico de entradas e saídas da Aba 2? Os ajustes da Aba 1 serão mantidos.',
+          () => {
+            state.lancamentos = [];
+            saveState();
+            updateLancamentosUI();
+            showToast('Histórico de lançamentos limpo.');
+          }
+        );
+      });
+
+      // Exportar CSV / Excel
+      document.getElementById('btn-export-csv').addEventListener('click', () => {
+        if (state.lancamentos.length === 0) {
+          showToast('Lance ao menos uma entrada ou saída antes de exportar.', 'error');
+          return;
+        }
+
+        const headers = ['Data', 'Tipo', 'Descricao', 'Categoria', 'Valor_BRL'];
+        const lines = [headers.join(';')];
+
+        state.lancamentos.forEach(item => {
+          const dataFmt = item.data ? item.data.split('-').reverse().join('/') : '';
+          const tipoFmt = item.tipo === 'entrada' ? 'Entrada' : 'Saida';
+          const descFmt = `"${String(item.descricao || '').replace(/"/g, '""')}"`;
+          const catFmt = `"${String(item.categoria || '').replace(/"/g, '""')}"`;
+          const valFmt = (Number(item.valor) || 0).toFixed(2).replace('.', ',');
+          lines.push([dataFmt, tipoFmt, descFmt, catFmt, valFmt].join(';'));
+        });
+
+        const csvContent = '\uFEFF' + lines.join('\n');
+        const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.setAttribute('download', `Norte_Premio_Financeiro_${new Date().toISOString().slice(0, 10)}.csv`);
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        URL.revokeObjectURL(url);
+        showToast('Relatório CSV exportado com sucesso!');
+      });
+
+      // Aba 3: Calculadora de Fechamento Semanal
+      ['fech-entradas', 'fech-gastos-rua', 'fech-func-pago'].forEach(id => {
+        document.getElementById(id).addEventListener('input', updateFechamentoUI);
+      });
+
+      document.getElementById('btn-puxar-aba2').addEventListener('click', () => {
+        let ent = 0;
+        let rua = 0;
+        let func = 0;
+
+        state.lancamentos.forEach(item => {
+          const val = Number(item.valor) || 0;
+          if (item.tipo === 'entrada') {
+            ent += val;
+          } else {
+            if (item.categoria === 'Produtos' || item.categoria === 'Gasolina') rua += val;
+            if (item.categoria === 'Funcionário') func += val;
+          }
+        });
+
+        document.getElementById('fech-entradas').value = ent.toFixed(2);
+        document.getElementById('fech-gastos-rua').value = rua.toFixed(2);
+        document.getElementById('fech-func-pago').value = func.toFixed(2);
+        updateFechamentoUI();
+        showToast('Valores puxados dos lançamentos da Aba 2!');
+      });
+
+      // Resetar Tudo para Padrão
+      document.getElementById('btn-reset-all').addEventListener('click', () => {
+        openConfirm(
+          'Resetar Sistema para o Padrão',
+          'Isso restaurará as metas iniciais de R$ 18.000/mês (Ter-Qui R$ 500 / Sex-Dom R$ 1.000) e apagará os lançamentos salvos. Deseja continuar?',
+          () => {
+            state = JSON.parse(JSON.stringify(DEFAULT_STATE));
+            saveState();
+            syncInputsFromState();
+            updateSimuladorUI();
+            document.getElementById('fech-entradas').value = 4500;
+            document.getElementById('fech-gastos-rua').value = 990;
+            document.getElementById('fech-func-pago').value = 900;
+            updateFechamentoUI();
+            showToast('Sistema restaurado para o padrão!');
+          }
+        );
+      });
+
+      // Inicializa datas padrão nos formulários da Aba 2
+      function initDefaultDates() {
+        const today = new Date().toISOString().slice(0, 10);
+        document.getElementById('ent-data').value = today;
+        document.getElementById('sai-data').value = today;
+      }
+
+      // Boot inicial
+      window.addEventListener('DOMContentLoaded', () => {
+        initDefaultDates();
+        syncInputsFromState();
+        updateSimuladorUI();
+      });
+    })();
+  </script>
+</body>
+</html>
